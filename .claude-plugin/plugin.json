@@ -1,0 +1,10 @@
+{
+  "name": "local-leads",
+  "version": "0.1.0",
+  "description": "Prospección y ventas para cualquier producto: encuentra y califica leads (negocios locales o personas de un nicho), arma el playbook de venta, genera un Excel y un panel admin local, y crea demos visuales con la marca de cada prospecto.",
+  "author": { "name": "Duke" },
+  "homepage": "https://github.com/Dukedanidd/skills-local-leads",
+  "repository": "https://github.com/Dukedanidd/skills-local-leads",
+  "license": "MIT",
+  "keywords": ["leads", "prospeccion", "ventas", "sales", "crm", "google-maps", "playbook", "demo"]
+}
