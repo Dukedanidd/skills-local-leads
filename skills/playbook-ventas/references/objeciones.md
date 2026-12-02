@@ -23,6 +23,8 @@ Explorar: "¿Caro comparado con qué?" Luego la cuenta con sus números: "Si te 
 **"Ya tengo tarjetas de papel / mi propio sistema."**
 "¡Qué bueno, ya sabes que funciona! ¿Cuántas se pierden o se olvidan en casa?" La tarjeta digital no se pierde, recuerda sola cuando pasan cerca y te dice quién regresa. "¿Qué pasaría si las que hoy se pierden estuvieran en el celular?"
 
+**Si aun así dice que no: deja la demo.** "Ya tengo algo así" casi nunca se gana en la misma llamada. Pide permiso para mandarle su demo ("Ya la tenía armada, ¿te la mando para que la compares con calma?"), mándala con el mensaje `ya_tiene` y registra qué usa hoy. Sin presión: el objetivo es que la tenga a la mano cuando lo que usa hoy le falle (se pierden las tarjetas, sube el precio, deja de funcionar). Agenda un seguimiento ligero a los 3 días y otro a 60–90.
+
 **"Mis clientes no van a querer / no saben usar eso."**
 "¿Tus clientes traen celular? Es escanear un QR y tocar 'Agregar'. ¿Hacemos la prueba con los 5 clientes de más confianza esta semana?" (convierte la duda en prueba).
 

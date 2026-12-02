@@ -9,7 +9,7 @@
       "name": "local-leads",
       "source": "./",
       "description": "Encuentra y califica leads, arma el playbook de venta, genera Excel + panel local y demos visuales por prospecto.",
-      "version": "0.1.0"
+      "version": "0.2.0"
     }
   ]
 }

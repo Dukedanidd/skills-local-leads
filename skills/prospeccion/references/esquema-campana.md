@@ -40,6 +40,9 @@ Un solo archivo por campaña. Lo escriben las tres skills y lo leen los generado
       "seguimiento": [{"dia": 0, "canal": "whatsapp", "mensaje": "…"}]
     }
   ],
+  "mensajes_demo": [                       // opcional: para mandar la demo sin reunión (también puede ir en cada segmento)
+    {"id": "ya_tiene", "titulo": "Ya usa algo parecido", "cuando": "…", "texto": "Hola, soy {vendedor} de {producto}… ya usan {usa_hoy}… la de {negocio} 👇"}
+  ],
   "leads": [
     {
       "id": "cafe-mogu-specialty-coffee",    // slug estable: segmento + nombre
@@ -74,7 +77,8 @@ Un solo archivo por campaña. Lo escriben las tres skills y lo leen los generado
       "proximo_paso": "",
       "proxima_fecha": "",
       "fecha_contacto": "",                 // primer contacto (lo llena el panel)
-      "demo_enviada": ""                    // fecha en que se le mandó su demo (lo llena el panel)
+      "demo_enviada": "",                   // fecha en que se le mandó su demo (lo llena el panel)
+      "usa_hoy": ""                         // qué usa hoy en lugar del producto, si lo dijo (lo llena el panel)
     }
   ]
 }

@@ -29,6 +29,11 @@ Las referencias son la base; léelas antes de escribir, solo las que apliquen:
 5. **Guiones:** `whatsapp` (o `dm`/`correo`), `llamada`, `visita`, `reunion`, `demo`, `cierre`. Cortos, hablados, con variables entre `{llaves}`.
 6. **Objeciones** probables del segmento con respuesta (mínimo 6), siguiendo el método de `objeciones.md`.
 7. **Seguimiento:** cadencia de 4–6 toques con día, canal y mensaje.
+8. **Mensajes para mandar la demo sin reunión** (`mensajes_demo`, a nivel campaña o por segmento si cambian mucho): para cuando no se logró la reunión pero sí se puede dejar la demo. Tres variantes con `id`, `titulo`, `cuando` y `texto`:
+   - `ya_tiene` — "ya usamos algo así": reconoce lo que usa (`{usa_hoy}`), aclara que no le pides cambiarlo, deja la demo "para que compare" y nombra **una** diferencia concreta. Nunca critiques al competidor.
+   - `sin_reunion` — no se pudo agendar, pero aceptó que le mandaras algo.
+   - `lo_pensara` — le interesó y lo va a consultar; incluye precio o condición clave y propone fecha para el seguimiento.
+   Cortos (< 70 palabras), sin presión y con una salida fácil ("si algún día quieres verla funcionando…"). Variables: `{negocio}` `{vendedor}` `{producto}` `{propuesta}` `{oferta}` `{usa_hoy}`. El panel los muestra en la ficha y los personaliza con lo que el usuario escriba en "¿Qué usa hoy?".
 
 ### Por lead
 

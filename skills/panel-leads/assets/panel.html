@@ -272,6 +272,8 @@ details.obj .ans{padding:0 0 14px;color:var(--ink-2);white-space:pre-wrap}
 .ice{display:flex;gap:10px;align-items:flex-start;font-size:13.5px;color:var(--ink-2);margin-bottom:12px}
 .ice .i{color:var(--b);margin-top:2px}
 .bubble{position:relative;background:color-mix(in srgb,var(--wa) 11%,var(--surface));border:1px solid color-mix(in srgb,var(--wa) 22%,transparent);border-radius:14px 14px 4px 14px;padding:14px 16px;white-space:pre-wrap;line-height:1.55}
+.bubble-ta{display:block;width:100%;min-height:150px;resize:vertical;font:inherit;color:inherit;outline:none}
+.bubble-ta:focus{border-color:var(--wa);box-shadow:0 0 0 3px color-mix(in srgb,var(--wa) 18%,transparent)}
 .bubble-f{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:10px}
 .bubble-f .muted{font-size:12px}
 .flag{display:flex;gap:8px;align-items:flex-start;background:var(--b-soft);color:var(--ink);border-radius:10px;padding:9px 12px;font-size:13px;margin-bottom:12px}
@@ -378,11 +380,29 @@ const SC = Object.fromEntries(STATUSES.map(s=>[s[0],s[2]]));
 const SORDER = Object.fromEntries(STATUSES.map((s,i)=>[s[0],i]));
 const FLOW = ['nuevo','contactado','respondio','reunion','demo','propuesta','ganado'];
 const TALKING = ['respondio','reunion','demo','propuesta'];
-const EDIT = ['status','notas','proximo_paso','proxima_fecha','fecha_contacto','demo_enviada'];
+const EDIT = ['status','notas','proximo_paso','proxima_fecha','fecha_contacto','demo_enviada','usa_hoy'];
 const SEGPAL = ['#3b82f6','#ec4899','#f59e0b','#10b981','#8b5cf6','#ef4444','#14b8a6','#f97316','#6366f1','#84cc16','#0ea5e9','#a855f7'];
 const SEG = {}; DATA.segmentos.forEach((s,i)=>SEG[s.id]={...s,color:SEGPAL[i%SEGPAL.length]});
 const GLABEL = {whatsapp:'WhatsApp',llamada:'Llamada en frío',visita:'Visita en persona',dm:'Mensaje directo',correo:'Correo',email:'Correo',reunion:'Reunión',demo:'Demo',cierre:'Cierre'};
 const PRIO_ORDER = {A:0,B:1,C:2,descartado:3};
+// Mensajes para mandar la demo cuando no hubo reunión. La campaña puede traer los suyos en `mensajes_demo`
+// (general o por segmento); estos son el respaldo genérico. Variables: {negocio} {vendedor} {producto} {propuesta} {oferta} {usa_hoy}
+const DEMO_MSGS = [
+  {id:'ya_tiene', titulo:'Ya usa algo parecido', cuando:'Te dijo que ya tiene algo así. No critiques lo que usa: reconócelo, deja la demo para que compare y no presiones.',
+   texto:'Hola, soy {vendedor} de {producto} 👋 Gracias por tu tiempo. Entiendo que ya usan {usa_hoy} y está perfecto: no te escribo para que lo cambies.\nComo ya tenía lista la demo de {negocio}, te la comparto para que la compares con calma 👇\nSi algún día quieres ver las diferencias, te lo enseño en 10 minutos. ¡Saludos!'},
+  {id:'sin_reunion', titulo:'Sin reunión', cuando:'No se pudo agendar, pero aceptó que le mandaras algo.',
+   texto:'Hola, soy {vendedor} de {producto} 👋 Como quedamos, te comparto la demo que armé para {negocio} 👇\n{propuesta}.\nSi te late, te explico cómo funciona en 10 minutos, cuando te acomode.'},
+  {id:'lo_pensara', titulo:'Lo va a pensar', cuando:'Le interesó, pero quiere pensarlo o consultarlo con alguien.',
+   texto:'Hola, soy {vendedor} de {producto} 👋 Para que lo platiques con calma, aquí está la demo de {negocio} 👇\nCualquier duda me escribes por aquí. ¿Te busco la próxima semana para ver qué te pareció?'},
+];
+const demoMsgs = l => (SEG[l.segmento]?.mensajes_demo?.length ? SEG[l.segmento].mensajes_demo : DATA.mensajes_demo?.length ? DATA.mensajes_demo : DEMO_MSGS);
+function fillMsg(t, l){
+  const p = DATA.producto || {};
+  const v = {negocio: l.nombre, vendedor: p.vendedor || '', producto: p.nombre || '', propuesta: (p.propuesta || '').replace(/\.$/,''), oferta: l.oferta_sugerida || '', usa_hoy: (l.usa_hoy || '').trim() || 'algo así'};
+  let out = String(t || '').replace(/\{(\w+)\}/g, (m, k) => k in v ? v[k] : m);
+  if (!p.vendedor) out = out.replace(/soy\s+de /gi, 'te escribo de ');
+  return out.replace(/\n{3,}/g, '\n\n').replace(/^\s*\.\s*$/gm, '').trim();
+}
 
 // El almacenamiento puede estar bloqueado (archivo abierto en vista previa, modo privado, iframe): nunca debe tumbar el panel.
 const MEM = {};
@@ -679,7 +699,7 @@ function viewPlaybook(){
 
 /* ---------- Drawer ---------- */
 function openLead(id){
-  ui.open = id; ui.dwg = '';
+  ui.open = id; ui.dwg = ''; ui.dmv = '';
   drawLead(true);
   $('#drawer').classList.add('open'); $('#scrim').classList.add('open'); document.body.classList.add('lock');
   $('#drawer').scrollTop = 0;
@@ -734,6 +754,17 @@ function drawLead(){
       ${l.oferta_sugerida?`<div class="inline-date" style="display:flex;gap:8px;color:var(--ink-2)">${ico('spark',15)}<span><b style="color:var(--ink)">Oferta para su demo:</b> ${esc(l.oferta_sugerida)}</span></div>`:''}
     </section>
 
+    ${(() => { const V = demoMsgs(l); const cur = V.find(x=>x.id===ui.dmv) || (l.usa_hoy && V.find(x=>x.id==='ya_tiene')) || V[0]; ui.dmv = cur.id;
+      const txt = fillMsg(cur.texto, l);
+      return `<section class="blk"><div class="blk-h">Mandarle su demo${l.demo_enviada?`<span class="r">${demoB(l)}</span>`:''}</div>
+      <p class="muted" style="font-size:12.5px;margin:-4px 0 10px">Para cuando no hubo reunión: igual le mandas su demo con un mensaje que no presiona.</p>
+      <div class="tabs">${V.map(x=>`<button data-dmv="${esc(x.id)}" class="${x.id===cur.id?'on':''}">${esc(x.titulo)}</button>`).join('')}</div>
+      ${cur.cuando?`<div class="ice">${ico('bulb',17)}<div>${esc(cur.cuando)}</div></div>`:''}
+      ${String(cur.texto).includes('{usa_hoy}')?`<label class="fld" style="margin-bottom:10px">¿Qué usa hoy?<input id="e_usa_hoy" value="${esc(l.usa_hoy||'')}" placeholder="p. ej. tarjetas de papel, una app de puntos, promos por WhatsApp"></label>`:''}
+      <textarea id="dm_text" class="bubble bubble-ta" aria-label="Mensaje para mandar la demo">${esc(txt)}</textarea>
+      <div class="bubble-f"><button class="btn sm" data-copy-from="dm_text">${ico('copy',13)}Copiar</button>${phone?`<a class="btn sm wa" id="dm_wa" href="${esc(wa(phone, txt))}" target="_blank" rel="noopener" data-demo-wa="${esc(l.id)}">${ico('wa',14)}WhatsApp con este mensaje</a>`:''}<span class="muted">Puedes editar el texto. Adjunta las imágenes de su demo en el chat (WhatsApp no las precarga).${phone?' Al abrirlo se marca "Demo enviada".':''}</span></div>
+    </section>`; })()}
+
     <section class="blk"><div class="blk-h">Seguimiento <span class="r saved" id="saved">${ico('check',13)}Guardado</span></div>
       <div class="fields">
         <label>Próximo paso<input id="e_proximo_paso" value="${esc(l.proximo_paso||'')}" placeholder="p. ej. visitar el jueves a las 11"></label>
@@ -763,6 +794,11 @@ function drawLead(){
     </dl></section>
   </div>`;
   d.scrollTop = keep;
+  const dmText = d.querySelector('#dm_text'), dmWa = d.querySelector('#dm_wa'), usa = d.querySelector('#e_usa_hoy');
+  const syncWa = () => { if (dmWa) dmWa.href = wa(phone, dmText.value) };
+  const fit = () => { dmText.style.height = 'auto'; dmText.style.height = (dmText.scrollHeight + 4) + 'px' };
+  if (dmText) { dmText.oninput = () => { syncWa(); fit() }; requestAnimationFrame(fit) }
+  if (usa) usa.addEventListener('input', () => { const V = demoMsgs(l); const cur = V.find(x=>x.id===ui.dmv) || V[0]; dmText.value = fillMsg(cur.texto, {...l, usa_hoy: usa.value}); syncWa(); fit() });
   EDIT.filter(k=>k!=='status').forEach(k => {
     const el = d.querySelector('#e_'+k); if (!el) return;
     const h = () => { save(ui.open, {[k]: el.value}); flashSaved(); if (k==='proxima_fecha' || k==='fecha_contacto' || k==='demo_enviada') { refresh(); drawLead() } else refresh() };
@@ -794,7 +830,7 @@ function download(name, text, type){ const a = document.createElement('a'); a.hr
 function merged(){ return {...DATA, leads: DATA.leads.map(l => { const {_t, ...rest} = local[l.id] || {}; return {...l, ...rest} })} }
 function exportJSON(){ download('campana.json', JSON.stringify(merged(), null, 2), 'application/json'); toast('JSON exportado') }
 function exportCSV(){
-  const cols = ['prioridad','score','segmento','nombre','calificacion','resenas','telefono','instagram','web','direccion','status','demo_enviada','fecha_contacto','proximo_paso','proxima_fecha','notas','por_que_si','icebreaker','mensaje_inicial'];
+  const cols = ['prioridad','score','segmento','nombre','calificacion','resenas','telefono','instagram','web','direccion','status','demo_enviada','usa_hoy','fecha_contacto','proximo_paso','proxima_fecha','notas','por_que_si','icebreaker','mensaje_inicial'];
   const q = v => '"' + String(v ?? '').replace(/"/g,'""') + '"';
   download('leads.csv', '﻿' + [cols.join(','), ...merged().leads.map(l => cols.map(c => q(c==='segmento'?segName(l[c]):l[c])).join(','))].join('\n'), 'text/csv');
   toast('CSV exportado');
@@ -813,10 +849,14 @@ $('#file').onchange = async e => {
 document.addEventListener('click', e => {
   const t = e.target;
   const waA = t.closest('[data-wa]');
+  const dwa = t.closest('[data-demo-wa]');
+  if (dwa) { const l = byId(dwa.dataset.demoWa); if (l && !l.demo_enviada) markDemo(l.id, true); e.stopPropagation(); return }
   if (waA) { const l = byId(waA.dataset.wa); if (l && l.status==='nuevo') setStatus(l.id, 'contactado'); e.stopPropagation(); return }
   if (t.closest('a')) return;
   let el;
   if ((el = t.closest('[data-copy]'))) { e.stopPropagation(); return copy(el.dataset.copy) }
+  if ((el = t.closest('[data-copy-from]'))) { e.stopPropagation(); return copy(document.getElementById(el.dataset.copyFrom).value) }
+  if ((el = t.closest('[data-dmv]'))) { ui.dmv = el.dataset.dmv; return drawLead() }
   if ((el = t.closest('[data-tab]'))) return go(el.dataset.tab);
   if ((el = t.closest('[data-go]'))) { const f = {}; ['seg','st','prio','demo'].forEach(k=>{ if (el.dataset[k]!=null) f[k]=el.dataset[k] }); return go(el.dataset.go, f) }
   if ((el = t.closest('[data-x]'))) { const x = el.dataset.x; return x==='json'?exportJSON():x==='csv'?exportCSV():$('#file').click() }
